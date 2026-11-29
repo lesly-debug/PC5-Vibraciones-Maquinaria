@@ -1,0 +1,643 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{multicol}
+\usepackage{balance}
+
+\geometry{
+    a4paper,
+    left=1.6cm,
+    right=1.6cm,
+    top=1.7cm,
+    bottom=1.7cm
+}
+
+\setlength{\columnsep}{0.65cm}
+\setlength{\columnseprule}{0pt}
+
+\setstretch{1.0}
+\setlength{\parindent}{0.35cm}
+\setlength{\parskip}{2pt}
+
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+
+\setlength{\textfloatsep}{5pt}
+\setlength{\intextsep}{5pt}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue,
+    pdftitle={Diagnóstico numérico de vibraciones},
+    pdfauthor={Universidad Nacional de Ingeniería}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+
+\fancyhead[L]{\footnotesize Análisis y Modelamiento Numérico I}
+\fancyhead[R]{\footnotesize Práctica Calificada 5}
+\fancyfoot[C]{\thepage}
+
+\renewcommand{\headrulewidth}{0.3pt}
+
+\titleformat{\section}
+{\normalfont\normalsize\bfseries}
+{\thesection.}{0.4em}{}
+
+\titleformat{\subsection}
+{\normalfont\small\bfseries}
+{\thesubsection.}{0.4em}{}
+
+\titleformat{\subsubsection}
+{\normalfont\small\itshape\bfseries}
+{\thesubsubsection.}{0.4em}{}
+
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\titlespacing*{\subsubsection}{0pt}{4pt}{2pt}
+
+\setlist[itemize]{
+    leftmargin=*,
+    itemsep=1pt,
+    topsep=2pt
+}
+
+\setlist[enumerate]{
+    leftmargin=*,
+    itemsep=1pt,
+    topsep=2pt
+}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+
+\vspace*{0.5cm}
+
+{\Large\bfseries UNIVERSIDAD NACIONAL DE INGENIERÍA\par}
+
+\vspace{0.3cm}
+
+{\large FACULTAD DE CIENCIAS\par}
+
+\vspace{0.2cm}
+
+{\large ESCUELA PROFESIONAL DE MATEMÁTICA\par}
+
+\vspace{1.2cm}
+
+\IfFileExists{Uni-logo_transparente_granate.png}{
+    \includegraphics[width=4.2cm]
+    {Uni-logo_transparente_granate.png}
+}{
+    \fbox{
+        \parbox[c][3.5cm][c]{4.2cm}{
+            \centering LOGO UNI
+        }
+    }
+}
+
+\vspace{1.2cm}
+
+{\large\bfseries
+DIAGNÓSTICO NUMÉRICO DE VIBRACIONES\\[0.2cm]
+Y DETECCIÓN DE ANOMALÍAS EN\\[0.2cm]
+MAQUINARIA INDUSTRIAL\par}
+
+\vspace{1.2cm}
+
+\begin{flushleft}
+
+\hspace{1.5cm}
+\textbf{INTEGRANTES:}
+
+\vspace{0.2cm}
+
+\begin{itemize}[leftmargin=3.5cm]
+    \item -
+    \item -
+    \item -
+    \item Lesly Baltazar Alanoca
+\end{itemize}
+
+\end{flushleft}
+
+\vfill
+
+{\large 2026\par}
+
+\end{titlepage}
+
+\begin{center}
+
+{\Large\bfseries
+Diagnóstico numérico de vibraciones y detección
+de anomalías en maquinaria industrial
+}
+
+\vspace{0.2cm}
+
+{\small
+Integrante 1$^{1}$, Integrante 2$^{1}$,
+Integrante 3$^{1}$, Integrante 4$^{1}$ e Integrante 5$^{1}$
+}
+
+\vspace{0.1cm}
+
+{\footnotesize
+$^{1}$Facultad de Ciencias, Universidad Nacional de Ingeniería, Lima, Perú
+}
+
+\end{center}
+
+\vspace{0.1cm}
+
+\noindent\textbf{Resumen---}
+En este estudio se desarrolla un procedimiento de análisis numérico de una señal de vibración característica a máquina. Se describe el origen de los datos y sus condiciones de adquisición. Se estudia la reconstrucción de la señal mediante B-splines y aproximación adaptativa. Se contrasta con una representación trigonometrica. Después se emplea la Transformada Rápida de Fourier (FFT) para determinar las
+principales componentes de frecuencia. Como problema numérico complementario, se calculan parámetros mediante mínimos cuadrados factorización QR. Por último, se hace una comparación de los métodos mediante indicadores de error y se habla de la fiabilidad del diagnóstico preliminar.
+
+\vspace{0.1cm}
+
+\noindent\textbf{Palabras clave---}
+Vibraciones mecánicas, B-splines, aproximación adaptativa, interpolación trigonométrica, FFT, mínimos cuadrados, factorización QR.
+
+\begin{multicols}{2}
+
+\section{Introducción}
+
+Los equipos rotativos que se utilizan en las industrias como motores, bombas, ventiladores y compresores presentan vibraciones que pueden ser debidas a desequilibrio, desalineación, holguras o deterioro de componentes.
+
+El análisis de las señales de vibración permite estudiar la
+comportamiento de una máquina en dominio temporal y frecuencial,
+identificando partes que pueden dar información
+sobre su funcionamiento.
+
+En este sentido los métodos numéricos permiten reconstruir
+señales, ajustar datos experimentales y estimar parámetros
+pertinentes para el análisis del sistema.
+
+El propósito de este trabajo es crear un procedimiento
+computacional que permita la reconstrucción de una señal de vibración,
+determinar sus frecuencias dominantes y resolver un problema
+complementario numérico, comprobando su precisión y confiabilidad
+de los resultados obtenidos.
+
+\section{Datos y modelo matemático}
+
+\subsection{Descripción de los datos}
+
+La señal analizada corresponde a describir maquinaria y componente.
+Se obtuvieron los datos del repositorio.
+
+La variable almacenada es la aceleración, la velocidad o el desplazamiento, expresada en unidad; Características principales de la señal se presentan en la Tabla \ref{tab:datos}.
+
+\begin{center}
+\captionof{table}{Características de los datos}
+\label{tab:datos}
+\small
+\begin{tabular}{ll}
+\toprule
+Característica & Valor\\
+\midrule
+Sistema analizado & [Completar]\\
+Variable medida & [Completar]\\
+Unidad & [Completar]\\
+Frecuencia de muestreo & [ ] Hz\\
+Número de muestras & [ ]\\
+Duración & [ ] s\\
+Condición de operación & [Completar]\\
+Fuente de datos & [Completar]\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La señal discreta se representa mediante:
+
+\begin{equation}
+x[n]=x(t_n), \qquad
+t_n=\frac{n}{f_s},
+\end{equation}
+
+donde $f_s$ representa la frecuencia de muestreo y
+$n=0,1,\ldots,N-1$.
+
+La frecuencia de Nyquist es:
+
+\begin{equation}
+f_N=\frac{f_s}{2},
+\end{equation}
+
+mientras que la resolución frecuencial de la FFT es:
+
+\begin{equation}
+\Delta f=\frac{f_s}{N}.
+\end{equation}
+
+\subsection{Representación temporal}
+
+La señal original se representa gráficamente en función del tiempo
+para observar su amplitud, variaciones y posibles perturbaciones.
+
+\begin{center}
+\IfFileExists{resultados/senal_tiempo.png}{
+    \includegraphics[width=\linewidth]
+    {resultados/senal_tiempo.png}
+}{
+    \fbox{\parbox[c][3.5cm][c]{0.9\linewidth}{
+        \centering Insertar gráfica de la señal temporal
+    }}
+}
+\captionof{figure}{Señal de vibración en el dominio del tiempo.}
+\label{fig:senal}
+\end{center}
+
+\subsection{Modelo matemático}
+
+Como modelo de análisis se considera una combinación de componentes
+armónicas y ruido:
+
+\begin{equation}
+x(t)=\sum_{k=1}^{p}
+A_k\cos(2\pi f_k t+\phi_k)+\varepsilon(t),
+\label{eq:modelo}
+\end{equation}
+
+donde:
+
+\begin{itemize}
+    \item $A_k$: amplitud de la componente $k$.
+    \item $f_k$: frecuencia de la componente $k$.
+    \item $\phi_k$: fase de la componente $k$.
+    \item $\varepsilon(t)$: perturbación o ruido.
+\end{itemize}
+
+Esta expresión constituye un modelo de análisis y no supone
+que sus parámetros sean conocidos previamente.
+
+\section{Métodos numéricos}
+
+\subsection{Reconstrucción mediante B-splines}
+
+La reconstrucción de la señal se realiza mediante una combinación
+lineal de funciones B-spline:
+
+\begin{equation}
+s(t)=\sum_{j=0}^{m}c_j B_{j,d}(t),
+\label{eq:bspline}
+\end{equation}
+
+donde $B_{j,d}(t)$ representa una función B-spline de grado $d$,
+definida sobre una secuencia de nodos, y $c_j$ son sus coeficientes
+o puntos de control.
+
+La selección de los nodos y del grado de las funciones influye
+en la forma de la curva obtenida. En este trabajo se utiliza
+un grado [completar] y una distribución de nodos basada en
+[describir criterio].
+
+\subsection{Aproximación adaptativa}
+
+La aproximación adaptativa busca mejorar la reconstrucción
+concentrando puntos de control o subdivisiones en las regiones
+donde el error es mayor.
+
+En los puntos de validación se calcula:
+
+\begin{equation}
+e_i=|x_i-s(t_i)|.
+\end{equation}
+
+El error máximo se define como:
+
+\begin{equation}
+E_{\max}=\max_i |x_i-s(t_i)|.
+\end{equation}
+
+Si el error local supera una tolerancia $\tau$, se refina
+el intervalo correspondiente y se reconstruye la aproximación.
+
+El procedimiento se repite hasta satisfacer la tolerancia
+establecida o alcanzar el máximo número de refinamientos.
+
+\subsection{Interpolación trigonométrica}
+
+Para aproximar una señal periódica se utiliza una combinación
+de funciones seno y coseno:
+
+\begin{equation}
+p(t)=\frac{a_0}{2}+
+\sum_{k=1}^{r}
+\left[
+a_k\cos\left(\frac{2\pi kt}{T}\right)
++b_k\sin\left(\frac{2\pi kt}{T}\right)
+\right],
+\label{eq:trig}
+\end{equation}
+
+donde $T$ representa el periodo considerado y $a_k$, $b_k$
+son los coeficientes trigonométricos.
+
+El número de armónicos $r$ se selecciona considerando
+la precisión de la aproximación y el comportamiento de la señal.
+
+Se debe verificar que la hipótesis de periodicidad sea
+apropiada para el segmento analizado.
+
+\subsection{Transformada Rápida de Fourier}
+
+La Transformada Rápida de Fourier permite calcular eficientemente
+la Transformada Discreta de Fourier:
+
+\begin{equation}
+X[k]=\sum_{n=0}^{N-1}
+x[n]e^{-i2\pi kn/N}.
+\end{equation}
+
+Las frecuencias correspondientes se calculan mediante:
+
+\begin{equation}
+f_k=\frac{k f_s}{N}.
+\end{equation}
+
+Para una señal real se representa el espectro unilateral
+de amplitud, aplicando el escalamiento correspondiente al módulo
+de la transformada.
+
+La FFT permite identificar las frecuencias dominantes mediante
+los máximos del espectro. Su resolución depende de la frecuencia
+de muestreo y de la cantidad de observaciones.
+
+\section{Problema numérico complementario}
+
+Se estima una componente armónica de frecuencia $f^*$,
+seleccionada a partir del espectro de amplitud.
+
+Se considera el modelo:
+
+\begin{equation}
+x(t_i)\approx
+a\cos(2\pi f^*t_i)+
+b\sin(2\pi f^*t_i).
+\end{equation}
+
+El problema se expresa en forma matricial:
+
+\begin{equation}
+A\mathbf{c}\approx\mathbf{x},
+\end{equation}
+
+donde:
+
+\[
+A=
+\begin{bmatrix}
+\cos(2\pi f^*t_1)&\sin(2\pi f^*t_1)\\
+\cos(2\pi f^*t_2)&\sin(2\pi f^*t_2)\\
+\vdots&\vdots\\
+\cos(2\pi f^*t_N)&\sin(2\pi f^*t_N)
+\end{bmatrix}.
+\]
+
+Además:
+
+\[
+\mathbf{c}=
+\begin{bmatrix}
+a\\b
+\end{bmatrix}.
+\]
+
+El problema de mínimos cuadrados se resuelve mediante
+factorización QR:
+
+\begin{equation}
+A=QR.
+\end{equation}
+
+Luego se obtiene el sistema triangular:
+
+\begin{equation}
+R\mathbf{c}=Q^T\mathbf{x}.
+\end{equation}
+
+La factorización QR se implementa mediante
+[Gram--Schmidt modificado o Householder].
+
+Este procedimiento permite estimar los parámetros del modelo
+y comparar la componente reconstruida con los datos originales.
+
+\section{Resultados y discusión}
+
+\subsection{Reconstrucción de la señal}
+
+Se comparan los resultados obtenidos mediante B-splines,
+aproximación adaptativa e interpolación trigonométrica.
+
+La Figura~\ref{fig:reconstruccion} muestra la señal original
+y las aproximaciones calculadas.
+
+\begin{center}
+\IfFileExists{resultados/reconstruccion.png}{
+    \includegraphics[width=\linewidth]
+    {resultados/reconstruccion.png}
+}{
+    \fbox{\parbox[c][3.5cm][c]{0.9\linewidth}{
+        \centering Insertar gráfica de comparación de reconstrucciones
+    }}
+}
+\captionof{figure}{Comparación de los métodos de reconstrucción.}
+\label{fig:reconstruccion}
+\end{center}
+
+\subsection{Análisis del error}
+
+Para evaluar la precisión de los métodos se consideran
+el error máximo y el error cuadrático medio.
+
+El error máximo se define como:
+
+\begin{equation}
+E_{\max}=
+\max_i|x_i-\widehat{x}_i|.
+\end{equation}
+
+El error cuadrático medio es:
+
+\begin{equation}
+ECM=
+\frac{1}{N}
+\sum_{i=1}^{N}
+(x_i-\widehat{x}_i)^2.
+\end{equation}
+
+Los resultados obtenidos se presentan en la
+Tabla~\ref{tab:errores}.
+
+\begin{center}
+\captionof{table}{Comparación cuantitativa de los métodos}
+\label{tab:errores}
+\small
+\begin{tabular}{lcc}
+\toprule
+Método & Error máximo & ECM\\
+\midrule
+B-splines & [ ] & [ ]\\
+Aproximación adaptativa & [ ] & [ ]\\
+Interpolación trigonométrica & [ ] & [ ]\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A partir de estos resultados se determina qué procedimiento
+presenta una mejor aproximación para la señal estudiada.
+
+\subsection{Análisis frecuencial}
+
+La Figura~\ref{fig:fft} presenta el espectro unilateral de amplitud
+obtenido mediante la FFT.
+
+\begin{center}
+\IfFileExists{resultados/fft.png}{
+    \includegraphics[width=\linewidth]
+    {resultados/fft.png}
+}{
+    \fbox{\parbox[c][3.5cm][c]{0.9\linewidth}{
+        \centering Insertar gráfica del espectro FFT
+    }}
+}
+\captionof{figure}{Espectro de amplitud obtenido mediante FFT.}
+\label{fig:fft}
+\end{center}
+
+Los principales picos del espectro se encuentran en
+[frecuencias] Hz, con amplitudes de [valores y unidades].
+
+Su interpretación se realiza considerando las condiciones
+de funcionamiento de la máquina, su velocidad de giro y la
+documentación técnica disponible.
+
+La resolución frecuencial obtenida es:
+
+\[
+\Delta f=[\,]\text{ Hz}.
+\]
+
+La frecuencia de Nyquist es:
+
+\[
+f_N=[\,]\text{ Hz}.
+\]
+
+\subsection{Evaluación numérica y diagnóstico}
+
+La factorización QR permitió obtener los coeficientes:
+
+\[
+a=[\,],\qquad b=[\,].
+\]
+
+El error de ajuste obtenido fue [métrica y valor].
+
+Los resultados permiten comparar el comportamiento de los
+métodos implementados, considerando su precisión, estabilidad,
+convergencia y sensibilidad a los parámetros seleccionados.
+
+A partir de las frecuencias dominantes identificadas se
+establece un diagnóstico preliminar del comportamiento
+de la máquina.
+
+Este diagnóstico debe interpretarse considerando las
+limitaciones de los datos y las condiciones de operación
+disponibles.
+
+\begin{center}
+\IfFileExists{resultados/qr.png}{
+    \includegraphics[width=\linewidth]{resultados/qr.png}
+}{
+    \fbox{\parbox[c][3cm][c]{0.9\linewidth}{
+        \centering Insertar gráfica del ajuste QR
+    }}
+}
+\captionof{figure}{Ajuste armónico mediante factorización QR.}
+\label{fig:qr}
+\end{center}
+
+\section{Conclusiones}
+
+\begin{enumerate}
+
+\item La reconstrucción mediante [método] obtuvo
+[resultado cuantitativo], mientras que [método]
+presentó [comparación].
+
+\item El análisis frecuencial mediante FFT permitió
+identificar componentes dominantes en [frecuencias] Hz,
+cuya interpretación depende de las condiciones de operación
+del sistema.
+
+\item La aplicación de mínimos cuadrados y factorización QR
+permitió estimar [parámetros], obteniéndose un error de [valor].
+
+\item La comparación de los métodos permitió identificar
+sus ventajas y limitaciones en términos de precisión,
+estabilidad y sensibilidad.
+
+\item Finalmente, se concluye que [conclusión principal
+del diagnóstico]. Se recomienda [propuesta de mejora
+o validación adicional].
+
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{datos}
+[Autor o institución],
+``[Nombre del conjunto de datos o artículo],'' 
+[Repositorio o revista], [año].
+Disponible en: [URL o DOI].
+
+\bibitem{lyons}
+R. G. Lyons,
+\textit{Understanding Digital Signal Processing},
+3rd ed. Pearson, 2011.
+
+\bibitem{deboor}
+C. de Boor,
+\textit{A Practical Guide to Splines},
+Revised Edition, Springer, 2001.
+
+\bibitem{numerico}
+[Autor],
+\textit{[Título del texto de análisis numérico utilizado]}.
+[Editorial], [año].
+
+\bibitem{maquinaria}
+[Autor o fabricante],
+``[Manual o documento técnico de la máquina analizada],''
+[año]. Disponible en: [URL].
+
+\end{thebibliography}
+
+\end{multicols}
+
+\end{document}
