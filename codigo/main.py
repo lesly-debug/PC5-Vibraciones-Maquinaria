@@ -273,12 +273,14 @@ peaks = pd.DataFrame({"frequency_hz": freq[top], "amplitude_m_s2": amplitude[top
 peaks.to_csv(OUT_DIR / "picos_fft.csv", index=False)
 
 
+f1_est, f2_est = peaks["frequency_hz"].iloc[:2]
+
 A = np.column_stack(
     [
-        np.cos(2 * np.pi * F1 * T),
-        np.sin(2 * np.pi * F1 * T),
-        np.cos(2 * np.pi * F2 * T),
-        np.sin(2 * np.pi * F2 * T),
+        np.cos(2 * np.pi * f1_est * T),
+        np.sin(2 * np.pi * f1_est * T),
+        np.cos(2 * np.pi * f2_est * T),
+        np.sin(2 * np.pi * f2_est * T),
     ]
 )
 

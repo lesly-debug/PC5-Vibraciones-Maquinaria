@@ -389,15 +389,18 @@ de muestreo y de la cantidad de observaciones.
 
 \section{Problema numérico complementario}
 
-Se estima una componente armónica de frecuencia $f^*$,
-seleccionada a partir del espectro de amplitud.
+Se estiman las dos componentes armónicas dominantes de frecuencias
+$f_1^*$ y $f_2^*$, seleccionadas a partir de los picos del espectro
+de amplitud obtenido con la FFT.
 
 Se considera el modelo:
 
 \begin{equation}
 x(t_i)\approx
-a\cos(2\pi f^*t_i)+
-b\sin(2\pi f^*t_i).
+a_1\cos(2\pi f_1^* t_i)+
+b_1\sin(2\pi f_1^* t_i)+
+a_2\cos(2\pi f_2^* t_i)+
+b_2\sin(2\pi f_2^* t_i).
 \end{equation}
 
 El problema se expresa en forma matricial:
@@ -411,10 +414,10 @@ donde:
 \[
 A=
 \begin{bmatrix}
-\cos(2\pi f^*t_1)&\sin(2\pi f^*t_1)\\
-\cos(2\pi f^*t_2)&\sin(2\pi f^*t_2)\\
-\vdots&\vdots\\
-\cos(2\pi f^*t_N)&\sin(2\pi f^*t_N)
+\cos(2\pi f_1^* t_1)&\sin(2\pi f_1^* t_1)&\cos(2\pi f_2^* t_1)&\sin(2\pi f_2^* t_1)\\
+\cos(2\pi f_1^* t_2)&\sin(2\pi f_1^* t_2)&\cos(2\pi f_2^* t_2)&\sin(2\pi f_2^* t_2)\\
+\vdots&\vdots&\vdots&\vdots\\
+\cos(2\pi f_1^* t_N)&\sin(2\pi f_1^* t_N)&\cos(2\pi f_2^* t_N)&\sin(2\pi f_2^* t_N)
 \end{bmatrix}.
 \]
 
@@ -423,8 +426,8 @@ Además:
 \[
 \mathbf{c}=
 \begin{bmatrix}
-a\\b
-\end{bmatrix}.
+a_1 & b_1 & a_2 & b_2
+\end{bmatrix}^T.
 \]
 
 El problema de mínimos cuadrados se resuelve mediante
