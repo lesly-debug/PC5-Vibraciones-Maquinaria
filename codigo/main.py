@@ -102,7 +102,8 @@ def fit_spline(x, y, n_internal=8):
     return B @ coeff, knots
 
 
-spline_fit, spline_knots = fit_spline(T, SIGNAL, n_internal=8)
+sl_win = slice(0, 180)
+spline_fit, spline_knots = fit_spline(T[sl_win], SIGNAL[sl_win], n_internal=64)
 
 
 def adaptive_spline(x, y, n_initial=8, max_insertions=8):
@@ -144,7 +145,9 @@ def adaptive_spline(x, y, n_initial=8, max_insertions=8):
     return prediction, np.r_[np.full(4, t_min), np.sort(internal), np.full(4, t_max)]
 
 
-adaptive_fit, adaptive_knots = adaptive_spline(T, SIGNAL)
+adaptive_fit, adaptive_knots = adaptive_spline(
+    T[sl_win], SIGNAL[sl_win], n_initial=32, max_insertions=32
+)
 
 
 def trigonometric_approximation(y, retained_harmonics=100):
@@ -255,14 +258,14 @@ def metrics(reference, approximation):
 rows = []
 
 methods = [
-    ("B-splines", spline_fit),
-    ("Adaptativa", adaptive_fit),
-    ("Trigonometrica", trig_fit),
-    ("Ajuste QR", qr_fit),
+    ("B-splines", REFERENCE[sl_win], spline_fit),
+    ("Adaptativa", REFERENCE[sl_win], adaptive_fit),
+    ("Trigonometrica", REFERENCE, trig_fit),
+    ("Ajuste QR", REFERENCE, qr_fit),
 ]
 
-for name, approximation in methods:
-    rows.append({"Metodo": name, **metrics(REFERENCE, approximation)})
+for name, ref, approximation in methods:
+    rows.append({"Metodo": name, **metrics(ref, approximation)})
 
 
 errors = pd.DataFrame(rows)
@@ -288,15 +291,15 @@ plt.close()
 
 plt.figure(figsize=(9, 3.5))
 
-sl = slice(0, 180)
+sl = sl_win
 
 plt.plot(T[sl], SIGNAL[sl], color="0.65", linewidth=0.8, label="Señal")
 
 plt.plot(T[sl], REFERENCE[sl], linewidth=1.2, label="Referencia")
 
-plt.plot(T[sl], spline_fit[sl], label="B-splines")
+plt.plot(T[sl], spline_fit, label="B-splines")
 
-plt.plot(T[sl], adaptive_fit[sl], label="Adaptativa")
+plt.plot(T[sl], adaptive_fit, label="Adaptativa")
 
 plt.plot(T[sl], trig_fit[sl], label="Trigonométrica")
 
