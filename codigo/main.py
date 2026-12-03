@@ -47,7 +47,7 @@ def bspline_basis_one(x, i, degree, knots):
     if degree == 0:
         inside = knots[i] <= x < knots[i + 1]
 
-        if x == knots[-1] and knots[i + 1] == knots[-1]:
+        if x == knots[-1] and knots[i] < knots[i + 1] == knots[-1]:
             inside = True
 
         return 1.0 if inside else 0.0
@@ -83,16 +83,17 @@ def bspline_matrix(x, knots, degree=3):
     )
 
 
-def clamped_knots(n_internal, degree=3):
+def clamped_knots(n_internal, t_min=0.0, t_max=1.0, degree=3):
 
-    internal = np.linspace(0.0, 1.0, n_internal + 2)[1:-1]
+    internal = np.linspace(t_min, t_max, n_internal + 2)[1:-1]
 
-    return np.r_[np.zeros(degree + 1), internal, np.ones(degree + 1)]
+    return np.r_[np.full(degree + 1, t_min), internal, np.full(degree + 1, t_max)]
 
 
 def fit_spline(x, y, n_internal=8):
 
-    knots = clamped_knots(n_internal)
+    t_min, t_max = float(x[0]), float(x[-1])
+    knots = clamped_knots(n_internal, t_min=t_min, t_max=t_max)
 
     B = bspline_matrix(x, knots)
 
