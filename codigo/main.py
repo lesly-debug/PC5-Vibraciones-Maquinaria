@@ -83,6 +83,64 @@ def bspline_matrix(x, knots, degree=3):
     )
 
 
+def householder_qr(A):
+
+    R = np.array(A, dtype=float, copy=True)
+
+    m, n = R.shape
+
+    Q = np.eye(m)
+
+    for k in range(min(m, n)):
+        x = R[k:, k]
+
+        norm_x = np.sqrt(np.dot(x, x))
+
+        if norm_x == 0:
+            continue
+
+        alpha = -np.copysign(norm_x, x[0] if x[0] != 0 else 1.0)
+
+        v = x.copy()
+        v[0] -= alpha
+
+        norm_v = np.sqrt(np.dot(v, v))
+
+        if norm_v == 0:
+            continue
+
+        v /= norm_v
+
+        R[k:, k:] -= 2.0 * np.outer(v, v @ R[k:, k:])
+
+        Q[:, k:] -= 2.0 * np.outer(Q[:, k:] @ v, v)
+
+    return Q, R
+
+
+def back_substitution(R, b):
+
+    n = len(b)
+    x = np.zeros(n, dtype=float)
+
+    for i in range(n - 1, -1, -1):
+        s = b[i] - np.dot(R[i, i + 1 :], x[i + 1 :])
+        x[i] = s / R[i, i]
+
+    return x
+
+
+def least_squares_qr(A, y):
+
+    Q, R = householder_qr(A)
+
+    n = A.shape[1]
+
+    rhs = Q.T @ y
+
+    return back_substitution(R[:n, :n], rhs[:n])
+
+
 def clamped_knots(n_internal, t_min=0.0, t_max=1.0, degree=3):
 
     internal = np.linspace(t_min, t_max, n_internal + 2)[1:-1]
@@ -97,7 +155,7 @@ def fit_spline(x, y, n_internal=8):
 
     B = bspline_matrix(x, knots)
 
-    coeff = np.linalg.lstsq(B, y, rcond=None)[0]
+    coeff = least_squares_qr(B, y)
 
     return B @ coeff, knots
 
@@ -120,7 +178,7 @@ def adaptive_spline(x, y, n_initial=8, max_insertions=8):
 
         B = bspline_matrix(x, knots)
 
-        coeff = np.linalg.lstsq(B, y, rcond=None)[0]
+        coeff = least_squares_qr(B, y)
 
         prediction = B @ coeff
 
@@ -150,20 +208,51 @@ adaptive_fit, adaptive_knots = adaptive_spline(
 )
 
 
+def fft_cooley_tukey(x):
+
+    x = np.asarray(x, dtype=complex)
+    n = len(x)
+
+    if n <= 1:
+        return x
+
+    if n % 2 != 0:
+        idx = np.arange(n)
+        k = idx[:, None]
+        W = np.exp(-2j * np.pi * k * idx / n)
+        return W @ x
+
+    even = fft_cooley_tukey(x[0::2])
+    odd = fft_cooley_tukey(x[1::2])
+    twiddle = np.exp(-2j * np.pi * np.arange(n // 2) / n) * odd
+
+    return np.concatenate([even + twiddle, even - twiddle])
+
+
+def ifft_cooley_tukey(X):
+
+    X = np.asarray(X, dtype=complex)
+    return np.conj(fft_cooley_tukey(np.conj(X))) / len(X)
+
+
 def trigonometric_approximation(y, retained_harmonics=160):
 
-    spectrum = np.fft.rfft(y)
+    n = len(y)
+    spectrum = fft_cooley_tukey(y)
+    filtered = np.zeros_like(spectrum)
+    filtered[: retained_harmonics + 1] = spectrum[: retained_harmonics + 1]
+    filtered[n - retained_harmonics :] = spectrum[n - retained_harmonics :]
 
-    spectrum[retained_harmonics + 1 :] = 0.0
-
-    return np.fft.irfft(spectrum, n=len(y))
+    return np.real(ifft_cooley_tukey(filtered))
 
 
 trig_fit = trigonometric_approximation(SIGNAL, retained_harmonics=160)
 
-Y = np.fft.rfft(SIGNAL)
+Y_full = fft_cooley_tukey(SIGNAL)
+fft_verification_diff = float(np.max(np.abs(Y_full - np.fft.fft(SIGNAL))))
+Y = Y_full[: N // 2 + 1]
 
-freq = np.fft.rfftfreq(N, d=1 / FS)
+freq = np.arange(N // 2 + 1) * (FS / N)
 
 amplitude = np.abs(Y) * (2.0 / N)
 
@@ -182,52 +271,6 @@ top = local[np.argsort(amplitude[local])[-5:]][::-1]
 peaks = pd.DataFrame({"frequency_hz": freq[top], "amplitude_m_s2": amplitude[top]})
 
 peaks.to_csv(OUT_DIR / "picos_fft.csv", index=False)
-
-
-def householder_qr(A):
-
-    R = np.array(A, dtype=float, copy=True)
-
-    m, n = R.shape
-
-    Q = np.eye(m)
-
-    for k in range(min(m, n)):
-        x = R[k:, k]
-
-        norm_x = np.linalg.norm(x)
-
-        if norm_x == 0:
-            continue
-
-        alpha = -np.copysign(norm_x, x[0] if x[0] != 0 else 1.0)
-
-        v = x.copy()
-        v[0] -= alpha
-
-        norm_v = np.linalg.norm(v)
-
-        if norm_v == 0:
-            continue
-
-        v /= norm_v
-
-        R[k:, k:] -= 2.0 * np.outer(v, v @ R[k:, k:])
-
-        Q[:, k:] -= 2.0 * np.outer(Q[:, k:] @ v, v)
-
-    return Q, R
-
-
-def least_squares_qr(A, y):
-
-    Q, R = householder_qr(A)
-
-    n = A.shape[1]
-
-    rhs = Q.T @ y
-
-    return np.linalg.solve(R[:n, :n], rhs[:n])
 
 
 A = np.column_stack(
@@ -355,6 +398,7 @@ print(f"Número de muestras: {N}")
 print(f"Duración: {N / FS:.2f} segundos")
 print(f"Resolución espectral: {FS / N:.2f} Hz")
 print(f"Frecuencia de Nyquist: {FS / 2:.1f} Hz")
+print(f"Diferencia máxima FFT Cooley-Tukey vs NumPy: {fft_verification_diff:.2e}")
 
 print("\nPicos espectrales:")
 print(peaks.to_string(index=False))
