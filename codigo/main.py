@@ -7,7 +7,6 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-
 from generar_datos import FS, N, generate_vibration_data
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -174,7 +173,10 @@ def adaptive_spline(x, y, n_initial=8, max_insertions=8):
         candidate = None
         for idx in order:
             val = float(x[idx])
-            if t_min < val < t_max and min([abs(val - u) for u in internal] + [span]) >= 1e-4 * span:
+            if (
+                t_min < val < t_max
+                and min([abs(val - u) for u in internal] + [span]) >= 1e-4 * span
+            ):
                 candidate = val
                 break
 
