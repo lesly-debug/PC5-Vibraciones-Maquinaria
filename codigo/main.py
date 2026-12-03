@@ -105,14 +105,17 @@ def fit_spline(x, y, n_internal=8):
 spline_fit, spline_knots = fit_spline(T, SIGNAL, n_internal=8)
 
 
-def adaptive_spline(x, y, max_insertions=8):
+def adaptive_spline(x, y, n_initial=8, max_insertions=8):
 
-    internal = list(np.linspace(0.0, 1.0, 9)[1:-1])
+    t_min, t_max = float(x[0]), float(x[-1])
+    span = t_max - t_min
+    internal = list(np.linspace(t_min, t_max, n_initial + 2)[1:-1])
+    max_internal = n_initial + max_insertions
 
     prediction = None
 
     for _ in range(max_insertions + 1):
-        knots = np.r_[np.zeros(4), np.sort(internal), np.ones(4)]
+        knots = np.r_[np.full(4, t_min), np.sort(internal), np.full(4, t_max)]
 
         B = bspline_matrix(x, knots)
 
@@ -122,17 +125,23 @@ def adaptive_spline(x, y, max_insertions=8):
 
         residual = np.abs(y - prediction)
 
-        if len(internal) >= 16:
+        if len(internal) >= max_internal:
             break
 
-        candidate = float(x[np.argmax(residual)])
+        order = np.argsort(residual)[::-1]
+        candidate = None
+        for idx in order:
+            val = float(x[idx])
+            if t_min < val < t_max and min([abs(val - u) for u in internal] + [span]) >= 1e-4 * span:
+                candidate = val
+                break
 
-        if min([abs(candidate - u) for u in internal] + [1.0]) < 1e-3:
+        if candidate is None:
             break
 
         internal.append(candidate)
 
-    return prediction, np.r_[np.zeros(4), np.sort(internal), np.ones(4)]
+    return prediction, np.r_[np.full(4, t_min), np.sort(internal), np.full(4, t_max)]
 
 
 adaptive_fit, adaptive_knots = adaptive_spline(T, SIGNAL)
