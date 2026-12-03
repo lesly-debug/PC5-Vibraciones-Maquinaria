@@ -150,7 +150,7 @@ adaptive_fit, adaptive_knots = adaptive_spline(
 )
 
 
-def trigonometric_approximation(y, retained_harmonics=100):
+def trigonometric_approximation(y, retained_harmonics=160):
 
     spectrum = np.fft.rfft(y)
 
@@ -159,7 +159,7 @@ def trigonometric_approximation(y, retained_harmonics=100):
     return np.fft.irfft(spectrum, n=len(y))
 
 
-trig_fit = trigonometric_approximation(SIGNAL, retained_harmonics=100)
+trig_fit = trigonometric_approximation(SIGNAL, retained_harmonics=160)
 
 Y = np.fft.rfft(SIGNAL)
 
