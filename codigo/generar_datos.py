@@ -1,87 +1,54 @@
+"""
+Generación de datos simulados de vibración para maquinaria rotativa.
+"""
+
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-fs = 512
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "datos"
+
+FS = 512.0
 N = 1024
-t = np.arange(N) / fs
+SEED = 2026
+F1 = 30.0
+F2 = 75.0
 
-senal_limpia = np.sin(2 * np.pi * 30 * t + 0.25) + 0.35 * np.sin(
-    2 * np.pi * 75 * t - 0.40
-)
 
-rng = np.random.default_rng(2026)
-ruido = rng.normal(0, 0.12, N)
+def generate_vibration_data(
+    output_path: Path | None = None,
+    fs: float = FS,
+    n: int = N,
+    seed: int = SEED,
+) -> pd.DataFrame:
+    DATA_DIR.mkdir(exist_ok=True)
+    if output_path is None:
+        output_path = DATA_DIR / "vibraciones_simuladas.csv"
 
-senal_observada = senal_limpia + ruido
+    t = np.arange(n) / fs
+    reference = np.sin(2 * np.pi * F1 * t + 0.25) + 0.35 * np.sin(
+        2 * np.pi * F2 * t - 0.40
+    )
 
-datos = pd.DataFrame(
-    {
-        "tiempo_s": t,
-        "senal_limpia": senal_limpia,
-        "ruido": ruido,
-        "senal_observada": senal_observada,
-    }
-)
+    rng = np.random.default_rng(seed)
+    noise = rng.normal(0.0, 0.12, n)
+    signal = reference + noise
 
-datos.to_csv("vibraciones_simuladas.csv", index=False)
+    df = pd.DataFrame(
+        {
+            "time_s": t,
+            "acceleration_m_s2": signal,
+            "reference_without_noise_m_s2": reference,
+            "noise_m_s2": noise,
+        }
+    )
+    df.to_csv(output_path, index=False)
+    return df
 
-transformada = np.fft.rfft(senal_observada)
-frecuencias = np.fft.rfftfreq(N, d=1 / fs)
 
-amplitudes = 2 * np.abs(transformada) / N
-amplitudes[0] /= 2
-
-if N % 2 == 0:
-    amplitudes[-1] /= 2
-
-espectro = pd.DataFrame({"frecuencia_Hz": frecuencias, "amplitud": amplitudes})
-
-espectro.to_csv("espectro_fft.csv", index=False)
-
-parametros = pd.DataFrame(
-    {
-        "Parametro": [
-            "Tipo de datos",
-            "Frecuencia de muestreo (Hz)",
-            "Numero de muestras",
-            "Duracion (s)",
-            "Resolucion frecuencial (Hz)",
-            "Frecuencia de Nyquist (Hz)",
-            "Primera frecuencia (Hz)",
-            "Amplitud primera componente",
-            "Segunda frecuencia (Hz)",
-            "Amplitud segunda componente",
-            "Desviacion estandar del ruido",
-            "Semilla aleatoria",
-        ],
-        "Valor": [
-            "Simulados",
-            fs,
-            N,
-            N / fs,
-            fs / N,
-            fs / 2,
-            30,
-            1.0,
-            75,
-            0.35,
-            0.12,
-            2026,
-        ],
-    }
-)
-
-parametros.to_csv("parametros_simulacion.csv", index=False)
-
-with pd.ExcelWriter("datos_vibraciones_PC5.xlsx", engine="openpyxl") as writer:
-    parametros.to_excel(writer, sheet_name="Parametros", index=False)
-
-    datos.to_excel(writer, sheet_name="Senal", index=False)
-
-    espectro.to_excel(writer, sheet_name="Espectro_FFT", index=False)
-
-print("Archivos generados correctamente:")
-print("- vibraciones_simuladas.csv")
-print("- espectro_fft.csv")
-print("- parametros_simulacion.csv")
-print("- datos_vibraciones_PC5.xlsx")
+if __name__ == "__main__":
+    csv_path = DATA_DIR / "vibraciones_simuladas.csv"
+    generate_vibration_data(csv_path)
+    print(f"Archivo generado correctamente: {csv_path}")

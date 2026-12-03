@@ -8,6 +8,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from generar_datos import FS, N, generate_vibration_data
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "datos"
 OUT_DIR = ROOT / "resultados"
@@ -15,31 +17,12 @@ OUT_DIR = ROOT / "resultados"
 DATA_DIR.mkdir(exist_ok=True)
 OUT_DIR.mkdir(exist_ok=True)
 
-FS = 512.0
-N = 1024
-SEED = 2026
+DATA_PATH = DATA_DIR / "vibraciones_simuladas.csv"
+df = generate_vibration_data(DATA_PATH)
 
-T = np.arange(N) / FS
-
-F1 = 30.0
-F2 = 75.0
-
-REFERENCE = np.sin(2 * np.pi * F1 * T + 0.25) + 0.35 * np.sin(2 * np.pi * F2 * T - 0.40)
-
-rng = np.random.default_rng(SEED)
-NOISE = rng.normal(0.0, 0.12, N)
-
-SIGNAL = REFERENCE + NOISE
-
-df = pd.DataFrame(
-    {
-        "time_s": T,
-        "acceleration_m_s2": SIGNAL,
-        "reference_without_noise_m_s2": REFERENCE,
-    }
-)
-
-df.to_csv(DATA_DIR / "vibraciones_simuladas.csv", index=False)
+T = df["time_s"].to_numpy()
+SIGNAL = df["acceleration_m_s2"].to_numpy()
+REFERENCE = df["reference_without_noise_m_s2"].to_numpy()
 
 
 def bspline_basis_one(x, i, degree, knots):
