@@ -173,8 +173,7 @@ $^{1}$Facultad de Ciencias, Universidad Nacional de Ingeniería, Lima, Perú
 \vspace{0.1cm}
 
 \noindent\textbf{Resumen---}
-En este estudio se desarrolla un procedimiento de análisis numérico de una señal de vibración característica a máquina. Se describe el origen de los datos y sus condiciones de adquisición. Se estudia la reconstrucción de la señal mediante B-splines y aproximación adaptativa. Se contrasta con una representación trigonometrica. Después se emplea la Transformada Rápida de Fourier (FFT) para determinar las
-principales componentes de frecuencia. Como problema numérico complementario, se calculan parámetros mediante mínimos cuadrados factorización QR. Por último, se hace una comparación de los métodos mediante indicadores de error y se habla de la fiabilidad del diagnóstico preliminar.
+En este estudio se desarrolla un procedimiento de análisis numérico para una señal de vibración simulada representativa de un motor rotativo industrial. Se describe el modelo generador, sus unidades y sus condiciones de muestreo. Se evalúa la reconstrucción de la señal mediante B-splines cúbicos y aproximación adaptativa por inserción de nodos, y se contrasta con una aproximación trigonométrica. Posteriormente, se implementa la Transformada Rápida de Fourier (FFT) mediante el algoritmo de Cooley--Tukey para identificar las frecuencias dominantes. Como problema numérico complementario, se estiman los parámetros armónicos mediante mínimos cuadrados con factorización QR de Householder. Finalmente, se comparan los métodos mediante indicadores de error ($E_{\max}$, ECM y RMSE), estabilidad y costo computacional, sustentando un diagnóstico preliminar.
 
 \vspace{0.1cm}
 
@@ -185,50 +184,36 @@ Vibraciones mecánicas, B-splines, aproximación adaptativa, interpolación trig
 
 \section{Introducción}
 
-Los equipos rotativos que se utilizan en las industrias como motores, bombas, ventiladores y compresores presentan vibraciones que pueden ser debidas a desequilibrio, desalineación, holguras o deterioro de componentes.
+Los equipos rotativos utilizados en la industria, como motores eléctricos, bombas, ventiladores y compresores, presentan vibraciones que pueden originarse por desequilibrio, desalineamiento, holguras o deterioro de componentes~\cite{randall}. El análisis de las señales de vibración permite estudiar el comportamiento de una máquina en los dominios temporal y frecuencial, identificando componentes que aportan información sobre su estado operativo.
 
-El análisis de las señales de vibración permite estudiar la
-comportamiento de una máquina en dominio temporal y frecuencial,
-identificando partes que pueden dar información
-sobre su funcionamiento.
-
-En este sentido los métodos numéricos permiten reconstruir
-señales, ajustar datos experimentales y estimar parámetros
-pertinentes para el análisis del sistema.
-
-El propósito de este trabajo es crear un procedimiento
-computacional que permita la reconstrucción de una señal de vibración,
-determinar sus frecuencias dominantes y resolver un problema
-complementario numérico, comprobando su precisión y confiabilidad
-de los resultados obtenidos.
+En este contexto, los métodos numéricos permiten reconstruir señales discretas, aproximar datos ruidosos y estimar parámetros físicos relevantes del sistema. El propósito de este trabajo es implementar un procedimiento computacional reproducible que reconstruya una señal de vibración, determine sus frecuencias dominantes mediante análisis espectral y resuelva un problema complementario de ajuste armónico, evaluando la precisión y confiabilidad de los resultados obtenidos.
 
 \section{Datos y modelo matemático}
 
 \subsection{Descripción de los datos}
 
-La señal analizada corresponde a describir maquinaria y componente.
-Se obtuvieron los datos del repositorio.
+La señal analizada corresponde a una simulación física documentada que modela la aceleración radial de un motor eléctrico rotativo operando a una velocidad nominal de $1800\text{ RPM}$ ($f_1 = 30\text{ Hz}$), con una componente armónica secundaria en $f_2 = 75\text{ Hz}$ ($2.5\times$ la frecuencia de giro) representativa de una anomalía por desalineamiento u holgura mecánica~\cite{randall}. Los datos se generan de forma reproducible con semilla fija (\texttt{2026}) y \textbf{no} corresponden a mediciones experimentales reales.
 
-La variable almacenada es la aceleración, la velocidad o el desplazamiento, expresada en unidad; Características principales de la señal se presentan en la Tabla \ref{tab:datos}.
+La variable registrada es la aceleración vibratoria expresada en $\text{m/s}^2$; sus características principales se resumen en la Tabla~\ref{tab:datos}.
 
 \begin{center}
-\captionof{table}{Características de los datos}
-\label{tab:datos}
 \small
 \begin{tabular}{ll}
 \toprule
 Característica & Valor\\
 \midrule
-Sistema analizado & [Completar]\\
-Variable medida & [Completar]\\
-Unidad & [Completar]\\
-Frecuencia de muestreo & [ ] Hz\\
-Número de muestras & [ ]\\
-Duración & [ ] s\\
-Condición de operación & [Completar]\\
-Fuente de datos & [Completar]\\
+Sistema analizado & Motor rotativo \\
+Variable medida & Aceleración vibratoria\\
+Unidad & $\text{m/s}^2$\\
+Frecuencia de muestreo & $512\text{ Hz}$\\
+Número de muestras & $1024$\\
+Duración & $2.00\text{ s}$\\
+Condición de operación & Régimen estacionario con ruido \\
+Fuente de datos & Simulación propia \\
 \bottomrule
 \end{tabular}
+\captionof{table}{Características de los datos}
+\label{tab:datos}
 \end{center}
 
 La señal discreta se representa mediante:
@@ -311,9 +296,12 @@ definida sobre una secuencia de nodos, y $c_j$ son sus coeficientes
 o puntos de control.
 
 La selección de los nodos y del grado de las funciones influye
-en la forma de la curva obtenida. En este trabajo se utiliza
-un grado [completar] y una distribución de nodos basada en
-[describir criterio].
+en la forma de la curva obtenida~\cite{deboor}. En este trabajo se utiliza
+grado cúbico ($d=3$) mediante la recurrencia de Cox--de Boor y una
+distribución uniforme de $64$ nodos internos con extremos sujetos
+(\textit{clamped}) sobre la ventana temporal $[0, 0.35]\text{ s}$
+($180$ muestras), resolviendo el sistema de mínimos cuadrados mediante
+factorización QR de Householder.
 
 \subsection{Aproximación adaptativa}
 
@@ -333,11 +321,11 @@ El error máximo se define como:
 E_{\max}=\max_i |x_i-s(t_i)|.
 \end{equation}
 
-Si el error local supera una tolerancia $\tau$, se refina
-el intervalo correspondiente y se reconstruye la aproximación.
-
-El procedimiento se repite hasta satisfacer la tolerancia
-establecida o alcanzar el máximo número de refinamientos.
+Partiendo de $32$ nodos internos uniformes en $[0, 0.35]\text{ s}$, en
+cada iteración se identifica la muestra con mayor residuo absoluto
+$e_i$ (respetando una separación mínima entre nodos) y se inserta como
+nuevo nodo interno, repitiendo hasta completar $32$ inserciones
+($64$ nodos internos en total).
 
 \subsection{Interpolación trigonométrica}
 
@@ -354,19 +342,19 @@ a_k\cos\left(\frac{2\pi kt}{T}\right)
 \label{eq:trig}
 \end{equation}
 
-donde $T$ representa el periodo considerado y $a_k$, $b_k$
-son los coeficientes trigonométricos.
+donde $T=2.00\text{ s}$ representa la duración de la ventana analizada
+y $a_k$, $b_k$ son los coeficientes trigonométricos.
 
-El número de armónicos $r$ se selecciona considerando
-la precisión de la aproximación y el comportamiento de la señal.
-
-Se debe verificar que la hipótesis de periodicidad sea
-apropiada para el segmento analizado.
+Se retienen $r=160$ armónicos (frecuencia de corte $80\text{ Hz}$),
+lo cual conserva íntegramente las componentes dominantes de $30\text{ Hz}$
+($k=60$) y $75\text{ Hz}$ ($k=150$), atenuando el ruido de alta
+frecuencia sin requerir conocimiento previo de las fases.
 
 \subsection{Transformada Rápida de Fourier}
 
 La Transformada Rápida de Fourier permite calcular eficientemente
-la Transformada Discreta de Fourier:
+la Transformada Discreta de Fourier en $\mathcal{O}(N\log N)$
+operaciones~\cite{lyons}:
 
 \begin{equation}
 X[k]=\sum_{n=0}^{N-1}
@@ -379,9 +367,10 @@ Las frecuencias correspondientes se calculan mediante:
 f_k=\frac{k f_s}{N}.
 \end{equation}
 
-Para una señal real se representa el espectro unilateral
-de amplitud, aplicando el escalamiento correspondiente al módulo
-de la transformada.
+Dado que $N=1024=2^{10}$, se implementa el algoritmo recursivo radix-2
+de Cooley--Tukey para obtener el espectro unilateral de amplitud. La
+implementación propia se verificó frente a \texttt{numpy.fft.fft},
+obteniéndose una diferencia máxima de $2.07\times 10^{-13}$.
 
 La FFT permite identificar las frecuencias dominantes mediante
 los máximos del espectro. Su resolución depende de la frecuencia
@@ -396,11 +385,13 @@ de amplitud obtenido con la FFT.
 Se considera el modelo:
 
 \begin{equation}
-x(t_i)\approx
+\begin{aligned}
+x(t_i)\approx {}&
 a_1\cos(2\pi f_1^* t_i)+
-b_1\sin(2\pi f_1^* t_i)+
-a_2\cos(2\pi f_2^* t_i)+
+b_1\sin(2\pi f_1^* t_i)\\
+&+a_2\cos(2\pi f_2^* t_i)+
 b_2\sin(2\pi f_2^* t_i).
+\end{aligned}
 \end{equation}
 
 El problema se expresa en forma matricial:
@@ -443,8 +434,9 @@ Luego se obtiene el sistema triangular:
 R\mathbf{c}=Q^T\mathbf{x}.
 \end{equation}
 
-La factorización QR se implementa mediante
-[Gram--Schmidt modificado o Householder].
+La factorización QR se implementa mediante reflectores de Householder
+y el sistema triangular resultante se resuelve mediante sustitución
+hacia atrás implementada directamente.
 
 Este procedimiento permite estimar los parámetros del modelo
 y comparar la componente reconstruida con los datos originales.
@@ -493,31 +485,36 @@ ECM=
 (x_i-\widehat{x}_i)^2.
 \end{equation}
 
-Los resultados obtenidos se presentan en la
-Tabla~\ref{tab:errores}.
+Los resultados obtenidos frente a la señal determinista de referencia
+se presentan en la Tabla~\ref{tab:errores}.
 
 \begin{center}
-\captionof{table}{Comparación cuantitativa de los métodos}
-\label{tab:errores}
 \small
-\begin{tabular}{lcc}
+\begin{tabular}{lccc}
 \toprule
-Método & Error máximo & ECM\\
+Método & $E_{\max}$ & ECM & RMSE\\
 \midrule
-B-splines & [ ] & [ ]\\
-Aproximación adaptativa & [ ] & [ ]\\
-Interpolación trigonométrica & [ ] & [ ]\\
+B-splines cúbicos & $0.3267$ & $0.0097$ & $0.0984$\\
+Aproximación adaptativa & $0.3609$ & $0.0144$ & $0.1198$\\
+Aproximación trig. & $0.2379$ & $0.0055$ & $0.0739$\\
+Ajuste armónico QR & $0.0130$ & $4.79\times 10^{-5}$ & $0.0069$\\
 \bottomrule
 \end{tabular}
+\captionof{table}{Comparación cuantitativa de los métodos}
+\label{tab:errores}
 \end{center}
 
-A partir de estos resultados se determina qué procedimiento
-presenta una mejor aproximación para la señal estudiada.
+Se observa que el ajuste armónico mediante QR alcanza la mayor precisión
+($\text{RMSE}=0.0069\text{ m/s}^2$) al explotar las frecuencias
+identificadas por la FFT, seguido de la aproximación trigonométrica
+($\text{RMSE}=0.0739\text{ m/s}^2$), mientras que los B-splines locales
+requieren mayor densidad nodal para igualar la precisión en señales
+multi-frecuencia.
 
 \subsection{Análisis frecuencial}
 
 La Figura~\ref{fig:fft} presenta el espectro unilateral de amplitud
-obtenido mediante la FFT.
+obtenido mediante la FFT de Cooley--Tukey.
 
 \begin{center}
 \IfFileExists{resultados/fft.png}{
@@ -532,46 +529,62 @@ obtenido mediante la FFT.
 \label{fig:fft}
 \end{center}
 
-Los principales picos del espectro se encuentran en
-[frecuencias] Hz, con amplitudes de [valores y unidades].
-
-Su interpretación se realiza considerando las condiciones
-de funcionamiento de la máquina, su velocidad de giro y la
-documentación técnica disponible.
+Los principales picos del espectro se encuentran en $f_1^*=30.0\text{ Hz}$
+(amplitud $0.9980\text{ m/s}^2$) y $f_2^*=75.0\text{ Hz}$ (amplitud
+$0.3423\text{ m/s}^2$), coincidiendo con los parámetros de la señal
+generada ($1.0\text{ m/s}^2$ y $0.35\text{ m/s}^2$). En un motor que
+gira a $1800\text{ RPM}$, el pico en $30.0\text{ Hz}$ ($1\times$) se
+asocia a desbalance residual, mientras que el pico en $75.0\text{ Hz}$
+($2.5\times$) sugiere una excitación sub-armónica o anomalía por
+holgura/desalineamiento~\cite{randall}.
 
 La resolución frecuencial obtenida es:
 
 \[
-\Delta f=[\,]\text{ Hz}.
+\Delta f=\frac{512}{1024}=0.50\text{ Hz},
 \]
 
-La frecuencia de Nyquist es:
+y la frecuencia de Nyquist es:
 
 \[
-f_N=[\,]\text{ Hz}.
+f_N=\frac{512}{2}=256.0\text{ Hz}.
 \]
+
+Aumentar la duración total ($N/f_s$) reduce $\Delta f$ y mejora la
+discriminación entre frecuencias cercanas, mientras que $f_s=512\text{ Hz}$
+garantiza $f_N=256\text{ Hz}>75\text{ Hz}$, evitando el fenómeno de
+\textit{aliasing}.
 
 \subsection{Evaluación numérica y diagnóstico}
 
-La factorización QR permitió obtener los coeficientes:
+La factorización QR de Householder sobre las frecuencias detectadas
+permitió obtener los coeficientes:
 
 \[
-a=[\,],\qquad b=[\,].
+a_1=0.2504,\quad b_1=0.9661,\quad
+a_2=-0.1374,\quad b_2=0.3135,
 \]
 
-El error de ajuste obtenido fue [métrica y valor].
+que corresponden a amplitudes estimadas de
+$\sqrt{a_1^2+b_1^2}=0.9980\text{ m/s}^2$ y
+$\sqrt{a_2^2+b_2^2}=0.3423\text{ m/s}^2$. El error frente a la
+referencia sin ruido fue $E_{\max}=0.0130\text{ m/s}^2$ y
+$\text{ECM}=4.79\times 10^{-5}\text{ (m/s}^2)^2$.
 
-Los resultados permiten comparar el comportamiento de los
-métodos implementados, considerando su precisión, estabilidad,
-convergencia y sensibilidad a los parámetros seleccionados.
+En términos de estabilidad y costo computacional, la FFT radix-2 opera
+en $\mathcal{O}(N\log N)$ y resultó numéricamente estable
+($2.07\times 10^{-13}$ respecto a NumPy). La factorización QR de
+Householder tiene costo $\mathcal{O}(N n^2)$, pero evita el mal
+condicionamiento de las ecuaciones normales $A^T A$. Por su parte, la
+evaluación recursiva de Cox--de Boor presenta un costo mayor al
+construir la matriz de diseño densa, por lo que su uso se acotó a una
+ventana de $0.35\text{ s}$.
 
-A partir de las frecuencias dominantes identificadas se
-establece un diagnóstico preliminar del comportamiento
-de la máquina.
-
-Este diagnóstico debe interpretarse considerando las
-limitaciones de los datos y las condiciones de operación
-disponibles.
+Como diagnóstico preliminar, la presencia dominante de $30\text{ Hz}$
+junto con una componente significativa en $75\text{ Hz}$ ($34.3\%$ de
+la amplitud fundamental) indica una condición anómala que amerita
+inspección de alineamiento y holguras mecánicas, sujeta a la
+limitación de haberse validado sobre datos simulados.
 
 \begin{center}
 \IfFileExists{resultados/qr.png}{
@@ -589,25 +602,32 @@ disponibles.
 
 \begin{enumerate}
 
-\item La reconstrucción mediante [método] obtuvo
-[resultado cuantitativo], mientras que [método]
-presentó [comparación].
+\item La reconstrucción mediante B-splines cúbicos con $64$ nodos
+internos uniformes obtuvo $\text{ECM}=0.0097$ ($E_{\max}=0.3267$),
+superando ligeramente a la estrategia adaptativa ($\text{ECM}=0.0144$)
+en esta señal estacionaria multi-frecuencia, mientras que la
+aproximación trigonométrica alcanzó $\text{ECM}=0.0055$.
 
-\item El análisis frecuencial mediante FFT permitió
-identificar componentes dominantes en [frecuencias] Hz,
-cuya interpretación depende de las condiciones de operación
-del sistema.
+\item El análisis frecuencial mediante la FFT de Cooley--Tukey permitió
+identificar con exactitud las componentes dominantes en $30.0\text{ Hz}$
+($0.9980\text{ m/s}^2$) y $75.0\text{ Hz}$ ($0.3423\text{ m/s}^2$) con
+resolución $\Delta f=0.50\text{ Hz}$.
 
-\item La aplicación de mínimos cuadrados y factorización QR
-permitió estimar [parámetros], obteniéndose un error de [valor].
+\item La aplicación de mínimos cuadrados con factorización QR de
+Householder permitió estimar los cuatro parámetros armónicos con un
+error $\text{ECM}=4.79\times 10^{-5}$ ($\text{RMSE}=0.0069\text{ m/s}^2$),
+recuperando la señal determinista a partir de datos ruidosos.
 
-\item La comparación de los métodos permitió identificar
-sus ventajas y limitaciones en términos de precisión,
-estabilidad y sensibilidad.
+\item La comparación entre métodos evidenció el compromiso entre
+flexibilidad local (B-splines), eficiencia espectral ($\mathcal{O}(N\log N)$
+en FFT) y estabilidad numérica (QR de Householder frente a ecuaciones
+normales).
 
-\item Finalmente, se concluye que [conclusión principal
-del diagnóstico]. Se recomienda [propuesta de mejora
-o validación adicional].
+\item Se concluye que el procedimiento integrado permite detectar
+componentes frecuenciales anómalas de forma cuantitativa y reproducible.
+Como trabajo futuro se recomienda validar el flujo con mediciones
+experimentales de acelerómetros reales y estudiar ventanas adaptativas
+para señales no estacionarias.
 
 \end{enumerate}
 
@@ -622,6 +642,11 @@ R. G. Lyons,
 C. de Boor,
 \textit{A Practical Guide to Splines},
 Revised Edition, Springer, 2001.
+
+\bibitem{randall}
+R. B. Randall,
+\textit{Vibration-based Condition Monitoring: Industrial, Aerospace and Automotive Applications},
+Wiley, 2011.
 
 \end{thebibliography}
 
